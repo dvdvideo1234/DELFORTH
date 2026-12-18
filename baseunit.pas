@@ -19,6 +19,7 @@ type
   str7  = string[ 7];
   str15 = string[15];
   str39 = string[39];
+  str87 = string[87];
   pstr  = ^shortstring;
   pword = ^word;
   pbyte = ^byte;
