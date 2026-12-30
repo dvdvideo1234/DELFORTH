@@ -21,6 +21,8 @@ const
 const
   min2 = $fffe; {mask without little endian bit}
   //extendedOps = 8;
+  firstHere = 16;             {start of the compiled code}
+  stopAdr   = firstHere-2;    {holds (BRK - exec returns here}
 
 type
   tOpCode = (
@@ -785,8 +787,9 @@ uses
 
     procedure t4thMemory.exec(dea: word);
     begin
-      dstk.Push(dea);
-      doCall($202); {execute word and return}
+      p.store(stopAdr, $4FFD); { (BRK }
+      rstk.Push(stopAdr);
+      doCall(dea);  {execute word and return}
     end;
 
     procedure t4thMemory.emit;  begin  write(char(dstk.pop));  end;
@@ -919,7 +922,7 @@ uses
 
       dict := size; t.alloc(2);   t.defWord(0, ''); // t
 
-      here := 16;   h.nib:= 0;       // h
+      here := firstHere;   h.nib:= 0;       // h
 
       setlength( OpArr,26);
       OpArr[00] := @jump;      OpArr[01] := @xa;

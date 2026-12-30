@@ -187,10 +187,18 @@ uses
     begin write('[',lastW,']',msg);   end;
 
     procedure t4thCPU.SEARCH_EXEC_INT;
-    var dea: pWordListNode;
+    var dea: pWordListNode;  w: word;
     begin  //write(lastw,' ');  //IF LASTW = ';' THEN WRITELN;
       dea := fHost.Search(lastw);
       if dea <> nil then BEGIN dea^.Act; EXIT; END;
+      w := found;
+      if w <> 0 then begin   {word from the dictionary}
+        w := t.fetch(w);
+        if (w < firstHere) or (w >= HERE)
+          then dstk.Push(w)  {made by =: from a number}
+          else exec(w);
+        exit;
+      end;
       getNumber;
     end;
 
@@ -228,6 +236,8 @@ uses
         '!': wcomp('("!');
         ',': wcomp('(",');
         end;
+        h.PutString(lastw);              {length byte + chars, up to even}
+        if odd(HERE) then h.bcomp(0);
       end;
 
       lcolon := HERE;
@@ -498,14 +508,14 @@ uses
       end;
 
       with fCompiler do begin
-        AddNode(@jumpComp,opNames[0]);         AddNode(@xrComp,opNames[1]);
-        AddNode(@pushComp,opNames[2]);         AddNode(@SDivComp,opNames[3]);
-        AddNode(@retComp,opNames[4]);          AddNode(@xaComp,opNames[5]);
-        AddNode(@popComp,opNames[6]);          AddNode(@PMulComp,opNames[7]);
-        AddNode(@ifComp,opNames[8]);           AddNode(@DUPComp,opNames[9]);
-        AddNode(@rstpComp,opNames[10]);        AddNode(@a2dComp,opNames[11]);
-        AddNode(@ifmComp,opNames[12]);         AddNode(@JComp,opNames[13]);
-        AddNode(@rldpComp,opNames[14]);        AddNode(@nandComp,opNames[15]);
+        AddNode(@jumpComp,opNames[ord(jumpOp)]);   AddNode(@xrComp,opNames[ord(xrOp)]);
+        AddNode(@pushComp,opNames[ord(pushOp)]);   AddNode(@SDivComp,opNames[ord(SDivOp)]);
+        AddNode(@retComp,opNames[ord(retOp)]);     AddNode(@xaComp,opNames[ord(xaOp)]);
+        AddNode(@popComp,opNames[ord(popOp)]);     AddNode(@PMulComp,opNames[ord(PMulOp)]);
+        AddNode(@ifComp,opNames[ord(ifOp)]);       AddNode(@DUPComp,opNames[ord(DUPOp)]);
+        AddNode(@rstpComp,opNames[ord(rstpOp)]);   AddNode(@a2dComp,opNames[ord(a2dOp)]);
+        AddNode(@ifmComp,opNames[ord(ifmOp)]);     AddNode(@JComp,opNames[ord(JOp)]);
+        AddNode(@rldpComp,opNames[ord(rldpOp)]);   AddNode(@nandComp,opNames[ord(nandOp)]);
         AddNode(@TR0Comp,opNames[16]);         AddNode(@TR1Comp,opNames[17]);
         AddNode(@BRKComp,opNames[18]);         AddNode(@EscComp,opNames[19]);
 
