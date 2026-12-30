@@ -29,18 +29,17 @@ $8000 =: SGNMSK#  2 =: TWO#  4 =: FOUR#  $FF00 =: HIMASK#
 : XTRON PUSH (TR1;  : TRON (TR1;
 : TRACE XTRON     : TROFF (TR0;
 : 1STEP EXECUTE : BRK (BRK
-: (@ESC @R+ RDROP : (ESC (ESC;
+: (ESC (ESC; ,<
 
-: (BE  (@ESC ZERO#
-: (BK  (@ESC ONE#
-: (BK? (@ESC  ,< ' TWO# ,
-: (ATXY (@ESC ,< 3 ,
-: (CLS (@ESC ,< ' FOUR#  ,
-: (FOP (@ESC  ,< 5 ,
-: (FCLS (@ESC ,< 6 ,
-: (FRD  (@ESC ,< 7 ,
-: (FWR  (@ESC ,< 8 ,
-: (FPOS (@ESC ,< 9 ,
+\ MEMORY MAPPED IO, see TypeUnit.pas
+$FFE0 =: IN#   $FFE2 =: IN?#   $FFE4 =: OUT#    $FFE6 =: FILE#
+$FFE8 =: XY#   $FFEA =: CLS#   $FFEC =: GO#     $FFEE =: DEPTH#  $FFF0 =: TRON#
+
+: (BE   (# OUT# PUSH (! ;
+: (BK   (# IN#  PUSH (@ ;
+: (BK?  (# IN?# PUSH (@ ;
+: (ATXY (# XY#  PUSH (! ;
+: (CLS  (# CLS# PUSH (! ;
 
 : (DZ2 POP XR : 4+ 4 + ;
 : (DZ1 POP XR : 2+ 2 + ;

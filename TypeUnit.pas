@@ -24,6 +24,21 @@ const
   firstHere = 16;             {start of the compiled code}
   stopAdr   = firstHere-2;    {holds (BRK - exec returns here}
 
+  {memory mapped IO: @R+ and !R+ on these addresses go to the host}
+  sysBase = $FE80;            {..$FFDF buffers of MINI.inc; dictionary is below}
+  ioBase  = $FFE0;
+  ioIN    = $FFE0;            {r  next char: from the open file, else keyboard}
+  ioINQ   = $FFE2;            {r  -1 = a char is waiting}
+  ioOUT   = $FFE4;            {w  char to the screen}
+  ioFILE  = $FFE6;            {w  address of counted name: open, 0: close all}
+                              {r  how many files are open}
+  ioXY    = $FFE8;            {rw y*256+x}
+  ioCLS   = $FFEA;            {w  clear screen}
+  ioGO    = $FFEC;            {w  empty both stacks and go to address, 0: stop}
+  ioDEPTH = $FFEE;            {r  cells on the data stack, < 0: underflow}
+  ioTRON  = $FFF0;            {w  0 = trace off}
+  maxFiles = 8;
+
 type
   tOpCode = (
     jumpOp,   xaOp,     pushOp,   SDivOp,
@@ -163,6 +178,15 @@ type
 
     xflag : boolean;
     xdbg  : boolean;
+
+    fFiles : array[1..maxFiles] of text;  {open files, the last one is read}
+    fFileN : integer;
+
+    function  ioFetch(adr: word): word;
+    procedure ioStore(adr, w: word);
+    function  fileChar: word;
+    procedure fileOpen(nam: shortstring);
+    procedure fileClose;
 
     procedure jump;            procedure _if;
     procedure ifm;             procedure rstp;
@@ -594,15 +618,75 @@ uses
   ; !R+ @R+ xR XA       TRANSFER
   }
     procedure  t4thMemory.rstp;
+    var adr, w: word;
     begin
-      p.store(rstk.top, dstk.pop);
-      inc(rstk.top,2)
+      adr := rstk.top;  w := dstk.pop;
+      inc(rstk.top,2);
+      if adr >= ioBase
+        then ioStore(adr, w)
+        else p.store(adr, w);
     end;
 
     procedure  t4thMemory.rldp;
     begin
-      dstk.Push(p.fetch(rstk.top));
+      if rstk.top >= ioBase
+        then dstk.Push(ioFetch(rstk.top))
+        else dstk.Push(p.fetch(rstk.top));
       inc(rstk.top,2)
+    end;
+
+  {
+  ; MEMORY MAPPED IO
+  }
+    function  t4thMemory.ioFetch(adr: word): word;
+    begin
+      result := 0;
+      case adr of
+        ioIN:    if fFileN > 0 then result := fileChar
+                               else result := byte(readkey);
+        ioINQ:   if (fFileN > 0) or keypressed then result := $FFFF;
+        ioFILE:  result := fFileN;
+        ioXY:    result := (crt.WhereY shl 8) or crt.WhereX;
+        ioDEPTH: result := word(-shortint(dstk.sp));
+      end;
+    end;
+
+    procedure t4thMemory.ioStore(adr, w: word);
+    begin
+      case adr of
+        ioOUT:   write(char(w));
+        ioFILE:  if w = 0 then while fFileN > 0 do fileClose
+                          else fileOpen(pstr(mem[w])^);
+        ioXY:    crt.GotoXY(lo(w), hi(w));
+        ioCLS:   crt.ClrScr;
+        ioGO:    if w = 0 then xflag := true
+                 else begin dstk.sp := 0; rstk.sp := 0; pc := w; end;
+        ioTRON:  Debug := w <> 0;
+      end;
+    end;
+
+    function  t4thMemory.fileChar: word;   {end of line and end of file give 13}
+    var c: char;
+    begin
+      result := 13;
+      if eof(fFiles[fFileN]) then begin fileClose; exit; end;
+      read(fFiles[fFileN], c);
+      if c = #13 then exit(fileChar);
+      if c <> #10 then result := byte(c);
+    end;
+
+    procedure t4thMemory.fileOpen(nam: shortstring);
+    begin
+      if (fFileN >= maxFiles) or not FileExists(nam) then exit;
+      inc(fFileN);
+      assign(fFiles[fFileN], nam);
+      reset(fFiles[fFileN]);
+    end;
+
+    procedure t4thMemory.fileClose;
+    begin
+      close(fFiles[fFileN]);
+      dec(fFileN);
     end;
 
     procedure  t4thMemory.xr;
@@ -786,10 +870,13 @@ uses
     end;
 
     procedure t4thMemory.exec(dea: word);
+    var saved: tWordStack;
     begin
+      saved := rstk;
       p.store(stopAdr, $4FFD); { (BRK }
       rstk.Push(stopAdr);
       doCall(dea);  {execute word and return}
+      rstk := saved;
     end;
 
     procedure t4thMemory.emit;  begin  write(char(dstk.pop));  end;
@@ -920,7 +1007,8 @@ uses
       d.SetPointer(fmemory);      p.SetPointer(fmemory);
       t.SetPointer(fmemory);      h.SetPointer(fmemory);
 
-      dict := size; t.alloc(2);   t.defWord(0, ''); // t
+      fFileN := 0;
+      dict := sysBase; t.alloc(2);   t.defWord(0, ''); // t
 
       here := firstHere;   h.nib:= 0;       // h
 

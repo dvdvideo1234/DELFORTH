@@ -19,9 +19,16 @@ begin
     //dumpWords((t.tick('TEST')-da) div 2); //writeln;
     //cpu.InitBaseOperations;
     //words; writeln;
-    debug := true;
+    debug := false;
 
-    //IncludeText('pure.inc');
+    try  {interpreter and compiler in Forth; after BYE - the host one}
+      IncludeText('PRIM.inc');
+      IncludeText('pure.inc');
+      IncludeText('MINI.inc');
+      exec(t.tick('COLD'));
+    except
+      on E: E4thError do ;
+    end;
     //error('gaga');
     //doCall(16);
     {
