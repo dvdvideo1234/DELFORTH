@@ -7,9 +7,11 @@
 : PUSHMEM SWAP (#| NIP AHEAD
 : CMOVE> |2DROP THEN ?ODD IF PUSH PUSH CSTR- POP C!- POP THEN 2/
  STR| PUSH STR- POP  !- ;
-: "ALIGN CSTR +   : 2ALIGN ?ODD + ;
+: "ALIGN CSTR +   
+: 2ALIGN ?ODD + ;
 : ("SKP POP POP DUP "ALIGN PUSH PUSH XR ;
-: (". ("SKP  : ". CSTR  : TYPE STR| CSTR EMIT ;
+: (". ("SKP  
+: ". CSTR  : TYPE STR| CSTR EMIT ;
 : (" ("SKP  ;;
 : CR ."^M^J" 0  TO CNTC ;
 
