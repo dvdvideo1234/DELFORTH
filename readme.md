@@ -1,2 +1,2 @@
 # DELFORTH
-Forth written in Lazarus Delphi
+Forth written in Lazarus Delphi IDE
